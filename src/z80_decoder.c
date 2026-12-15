@@ -219,7 +219,8 @@ int z80_decode(const uint8_t *p, size_t avail, uint16_t z80_pc, Z80Insn *out) {
         if (disp) { out->disp = (int8_t)((opstart + 1 < avail) ? p[opstart + 1] : 0);
                     out->uses_disp = true; }
 
-        out->is_halt = (b == 0x76 && pfx == Z80_PFX_NONE);
+        /* DD 76 and FD 76 are a HALT too: the prefix has no operand to change, so the pair is one 8-cycle HALT. */
+        out->is_halt = (b == 0x76);
         out->length  = (uint8_t)(opstart + 1 + (disp ? 1 : 0) + (bl - 1));
         /* bl already includes the opcode's own operand bytes (bl-1 of them). */
 
