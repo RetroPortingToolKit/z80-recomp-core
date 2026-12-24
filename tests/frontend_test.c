@@ -31,6 +31,16 @@ int main(void){
  CHECK(z80_emit_live_operand_case_with_scratch(f,scratch,&x,0)==Z80_EMIT_UNSUPPORTED && ftell(f)==position);
  CHECK(z80_emit_step_body_with_scratch(f,f,&x,0)==Z80_EMIT_INVALID && ftell(f)==position);
  fclose(scratch);fclose(reference);fclose(f);
+ /* DD 76 and FD 76 are HALT behind a prefix, not LD (HL),(HL): one halting instruction of two bytes and 8 cycles. */
+ for(unsigned pfx=0xdd;pfx<=0xfd;pfx+=0x20){
+  unsigned char halt[]={pfx,0x76};FILE *h=tmpfile();char text[256]={0};CHECK(h);
+  CHECK(z80_decode(halt,2,0,&x)==2 && x.is_halt && x.length==2 && z80_instruction_base_cycles(&x)==8);
+  CHECK(z80_emit_step_body(h,&x,0)==Z80_EMIT_OK);
+  long size=ftell(h);CHECK(size>0 && size<(long)sizeof text);
+  CHECK(fseek(h,0,SEEK_SET)==0 && fread(text,1,(size_t)size,h)==(size_t)size);
+  CHECK(strstr(text,"s->halted = true;") && !strstr(text,"sms_write8"));
+  fclose(h);
+ }
  for(unsigned p=0;p<256;++p){unsigned char bytes[]={p,0,0,0};CHECK(z80_decode(bytes,4,0,&x)>0 && x.length<=4);}
  return 0;
 }
